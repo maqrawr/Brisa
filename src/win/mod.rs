@@ -225,12 +225,17 @@ pub enum Action {
     CancelShare(u32),
     ClosePanel,
     Redraw,
+    /// Abre la descarga de la versión nueva en el navegador.
+    Update,
+    SkipUpdate,
     Restart,
     Quit,
 }
 
 /// Lo que traen los hilos.
 enum Data {
+    /// La versión publicada, si es más nueva que esta. El de fuera es `None` si no hubo respuesta.
+    Newer(Option<Option<String>>),
     Weather(Option<Weather>),
     Cities(Vec<City>),
     Apps(Vec<apps::Installed>),
@@ -278,6 +283,8 @@ pub struct Shared {
     pub quick: quick::State,
     pub claude: Reading,
     pub claude_busy: bool,
+    /// Una versión más nueva que esta.
+    pub newer: Option<String>,
     pub share: Option<Sharing>,
     pub timer: Option<Timer>,
     /// Lo que había en el inicio antes de reordenarlo, para poder volver.
@@ -286,6 +293,13 @@ pub struct Shared {
     pub engine: Option<glass::Engine>,
     /// Por qué no se ve el vidrio elegido, para decirlo en los ajustes.
     pub glass_off: Option<&'static str>,
+}
+
+impl Shared {
+    /// La versión nueva de la que toca avisar.
+    pub fn offered(&self) -> Option<&str> {
+        self.newer.as_deref().filter(|v| self.config.updates && self.config.skipped.as_deref() != Some(*v))
+    }
 }
 
 thread_local! {
@@ -591,6 +605,8 @@ struct App {
     installed_at: Option<Instant>,
     weather_at: Option<Instant>,
     weather_tried: Option<Instant>,
+    update_at: Option<Instant>,
+    update_tried: Option<Instant>,
     guardian: bool,
     tray: Option<Tray>,
     /// La ventana a pantalla completa por la que el dock está escondido.
@@ -645,6 +661,7 @@ impl App {
             quick: quick::State::default(),
             claude: Reading::Loading,
             claude_busy: false,
+            newer: None,
             share: None,
             timer: None,
             start_before: None,
@@ -677,6 +694,8 @@ impl App {
             installed_at: None,
             weather_at: None,
             weather_tried: None,
+            update_at: None,
+            update_tried: None,
             guardian: false,
             tray: None,
             cover: None,
@@ -1108,7 +1127,7 @@ impl App {
             unsafe { SetTimer(Some(self.hwnd), TIMER_DOWNLOADS, 1000, None) };
         }
         let rang = self.shared.timer.is_some_and(|t| t.rang);
-        if (self.downloads.items.is_empty() && !rang) || self.cover.is_some() {
+        if (self.downloads.items.is_empty() && !rang && self.shared.offered().is_none()) || self.cover.is_some() {
             self.toast = None;
             return;
         }
@@ -1299,6 +1318,7 @@ impl App {
                     Some(Choice::Quit) => self.quit = true,
                     Some(Choice::Settings) => self.open_settings()?,
                     Some(Choice::Overview) => self.open_overview()?,
+                    Some(Choice::Update) => self.act(vec![Action::Update])?,
                     Some(c) => self.dock.choose(c),
                     None => {}
                 }
@@ -1344,6 +1364,7 @@ impl App {
                 if old && self.weather_tried.is_none_or(|t| t.elapsed() > Duration::from_secs(290)) {
                     self.fetch_weather();
                 }
+                self.check_update();
                 // El ahorro de batería no avisa a esta ventana: se mira una vez por minuto.
                 if shell::read_style().transparent != self.glass_seen.0 {
                     self.restyle();
@@ -1459,6 +1480,14 @@ impl App {
                     }
                     self.dock.dirty = true;
                     self.dirty_panel = self.panel.is_some();
+                }
+                Data::Newer(answer) => {
+                    if let Some(newer) = answer {
+                        self.update_at = Some(Instant::now());
+                        self.shared.newer = newer;
+                        self.dirty_settings = true;
+                        self.show_downloads();
+                    }
                 }
                 Data::Radios { wifi, bluetooth } => {
                     (self.shared.quick.wifi, self.shared.quick.bluetooth) = (wifi, bluetooth);
@@ -1731,6 +1760,12 @@ impl App {
                     self.close_overview();
                 }
                 Action::Redraw => self.dirty_panel = true,
+                Action::Update => {
+                    self.close_panel();
+                    apps::launch(crate::update::DOWNLOAD);
+                    self.skip_update()?;
+                }
+                Action::SkipUpdate => self.skip_update()?,
                 Action::Restart => (self.restart, self.quit) = (true, true),
                 Action::Quit => self.quit = true,
             }
@@ -2413,6 +2448,30 @@ impl App {
             let found = net::text(weather::FORECAST_HOST, &weather::forecast_path(&city, fahrenheit)).and_then(|t| weather::parse_forecast(&t));
             deliver(Data::Weather(found));
         });
+    }
+
+    /// Una vez al día, y cada media hora mientras no haya respuesta.
+    fn check_update(&mut self) {
+        let recent = |t: Option<Instant>, minutes: u64| t.is_some_and(|t| t.elapsed() < Duration::from_secs(minutes * 60));
+        if !self.shared.config.updates || recent(self.update_at, 24 * 60) || recent(self.update_tried, 30) {
+            return;
+        }
+        self.update_tried = Some(Instant::now());
+        std::thread::spawn(|| {
+            #[cfg(feature = "wine")]
+            let found = Some("version=99.0.0".to_string());
+            #[cfg(not(feature = "wine"))]
+            let found = net::text(crate::update::HOST, crate::update::PATH);
+            deliver(Data::Newer(found.map(|t| crate::update::newer(&t, install::VERSION))));
+        });
+    }
+
+    /// El aviso no vuelve a salir para esta versión; sigue en el menú y en los ajustes.
+    fn skip_update(&mut self) -> Result<()> {
+        let config = Config { skipped: self.shared.newer.clone(), ..self.shared.config.clone() };
+        self.set_config(config)?;
+        self.show_downloads();
+        Ok(())
     }
 
     fn open_settings(&mut self) -> Result<()> {

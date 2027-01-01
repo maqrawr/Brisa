@@ -58,7 +58,9 @@ impl Toast {
     pub fn draw(&mut self, shared: &Shared, list: &[Download], pressed: bool) -> Result<Vec<Action>> {
         let (k, v) = (self.scale, self.open.value);
         let rang = shared.timer.filter(|t| t.rang);
-        let first = rang.is_some() as usize;
+        let offered = shared.offered();
+        let above = rang.is_some() as usize;
+        let first = above + offered.is_some() as usize;
         let h = ROW * (list.len() + first).max(1) as f32;
         let (pw, ph) = (((WIDTH + MARGIN * 2.0) * k).ceil() as i32, ((h + MARGIN * 2.0) * k).ceil() as i32);
         let at = POINT { x: self.corner.0 - pw + ((1.0 - v) * 40.0 * k) as i32, y: self.corner.1 - ph };
@@ -87,6 +89,27 @@ impl Toast {
                     c.text(label, Font::Label, Align::Center, r, look.text);
                     if ui.clicked(r) {
                         actions.push(Action::Timer(does));
+                    }
+                }
+            }
+            if let Some(v) = offered {
+                let y = MARGIN + ROW * above as f32;
+                if above > 0 {
+                    c.fill(rect(MARGIN + 16.0, y, WIDTH - 32.0, 1.0), 0.0, look.hover);
+                }
+                c.disc(MARGIN + 34.0, y + 32.0, 18.0, look.hover);
+                draw_icon(c, Icon::Download, MARGIN + 34.0, y + 32.0, 19.0, look.text);
+                ui.text(&format!("Ya salió Brisa {v}"), Font::Label, MARGIN + 64.0, y + 13.0, WIDTH - 80.0, 20.0, look.text);
+                ui.text(&format!("Tienes la {}. Tus ajustes se conservan", super::install::VERSION), Font::Date, MARGIN + 64.0, y + 32.0, WIDTH - 80.0, 18.0, look.soft);
+                let mut right = MARGIN + WIDTH - 12.0;
+                for (label, skip) in [("Descargar", false), ("Ahora no", true)] {
+                    let w = c.text_width(label, Font::Label) + 26.0;
+                    let r = rect(right - w, y + 58.0, w, 28.0);
+                    right -= w + 6.0;
+                    c.fill(r, 14.0, if ui.over(r) { look.hover } else { look.pill });
+                    c.text(label, Font::Label, Align::Center, r, look.text);
+                    if ui.clicked(r) {
+                        actions.push(if skip { Action::SkipUpdate } else { Action::Update });
                     }
                 }
             }

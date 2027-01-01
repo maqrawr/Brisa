@@ -446,6 +446,13 @@ impl Settings {
                     ui.text("CRÉDITOS", Font::Date, left, y.get() + 10.0, 300.0, 18.0, look.soft);
                     ui.text("Emi Montes y Leonardo Mack", Font::Title, left, y.get() + 30.0, 500.0, 32.0, look.text);
                     y.set(y.get() + 80.0);
+                    if let Some(v) = &shared.newer {
+                        let middle = row(&format!("Ya salió Brisa {v}"), "Ábrela al terminar de bajar: conserva tus ajustes");
+                        if ui.button(rect(right - 110.0, middle - 15.0, 110.0, 30.0), "Descargar") {
+                            actions.push(Action::Update);
+                        }
+                    }
+                    toggle("Avisar cuando haya una versión nueva", "Lo pregunta una vez al día a GitHub", &mut config.updates);
                     let middle = row("Cerrar Brisa", "La barra de Windows vuelve a su sitio");
                     if ui.button(rect(right - 100.0, middle - 15.0, 100.0, 30.0), "Salir") {
                         actions.push(Action::Quit);
@@ -461,7 +468,7 @@ impl Settings {
                     {
                         actions.push(Action::Launch(file.to_string_lossy().into_owned()));
                     }
-                    for (i, t) in ["El clima viene de open-meteo.com: solo recibe la ciudad que elijas.", "Brisa no envía ningún otro dato."].into_iter().enumerate() {
+                    for (i, t) in ["El clima viene de open-meteo.com: solo recibe la ciudad que elijas.", "GitHub solo recibe la pregunta por la versión. Brisa no envía ningún otro dato."].into_iter().enumerate() {
                         ui.text(t, Font::Date, left, y.get() + 4.0 + 20.0 * i as f32, 540.0, 20.0, look.soft);
                     }
                 }

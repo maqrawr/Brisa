@@ -19,6 +19,7 @@ mod start;
 mod themes;
 mod timer;
 mod tray;
+mod update;
 mod usage;
 mod weather;
 #[cfg(windows)]

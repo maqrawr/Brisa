@@ -40,14 +40,14 @@
 
 ## Instalar
 
-1. **[Descarga el instalador](https://github.com/maqrawr/Brisa/raw/main/Brisa-Instalador.exe)** (versión 0.11.0) y ábrelo.
+1. **[Descarga el instalador](https://github.com/maqrawr/Brisa/raw/main/Brisa-Instalador.exe)** (versión 0.11.1) y ábrelo.
 2. Elige si quieres que inicie con Windows y un acceso directo en el escritorio.
 3. Haz clic derecho en el dock para abrir los ajustes.
 
 No pide permisos de administrador. El programa no está firmado, así que Windows puede mostrar "Windows protegió su PC": hay que
 pulsar **Más información** y **Ejecutar de todas formas**.
 
-Para actualizar, abre un instalador más nuevo: conserva tus ajustes. Para quitarla, ve a Configuración → Aplicaciones → Brisa.
+Brisa avisa cuando hay una versión nueva. Para actualizar, abre el instalador más nuevo: conserva tus ajustes. Para quitarla, ve a Configuración → Aplicaciones → Brisa.
 
 Si algún día la barra de Windows no vuelve, pulsa **Ctrl + Alt + Mayús + B**.
 
@@ -102,9 +102,16 @@ makensis instalador\brisa.nsi
 Desde Linux también se puede, con MinGW-w64: `cargo build --release --target x86_64-pc-windows-gnu` y
 `makensis -DORIGEN=../target/x86_64-pc-windows-gnu/release/brisa.exe instalador/brisa.nsi`.
 
+## Publicar una versión
+
+1. Cambia el número en `Cargo.toml` y en `version.txt` (una prueba comprueba que coincidan) y en el enlace de descarga de este documento.
+2. Crea el instalador y guárdalo en la raíz como `Brisa-Instalador.exe`, siempre con ese nombre.
+3. Súbelo todo en el mismo commit a `main`. Las copias instaladas lo avisan en un plazo de un día.
+
 ## Privacidad
 
-- Solo usa internet para el clima: open-meteo.com recibe la ciudad que buscas y sus coordenadas. Buscar en la web abre tu navegador.
+- Usa internet para el clima: open-meteo.com recibe la ciudad que buscas y sus coordenadas. Buscar en la web abre tu navegador.
+- Una vez al día lee `version.txt` de este repositorio para saber si hay una versión nueva. No manda datos tuyos, y se apaga en Ajustes → Acerca de.
 - Los archivos se buscan en el índice que Windows ya tiene, y las descargas se deducen de tu carpeta Descargas. Nada de eso sale de tu PC.
 - El uso de Claude se lo pregunta a Claude Code, el programa oficial, con tu propia sesión. Brisa no lee ni guarda contraseñas ni claves.
 - No captura la pantalla, no registra el teclado y no inyecta código en otros programas.

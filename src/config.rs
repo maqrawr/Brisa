@@ -260,6 +260,10 @@ pub struct Config {
     pub previews: bool,
     pub overview_shortcut: bool,
     pub downloads: bool,
+    /// Preguntar una vez al día si hay una versión nueva.
+    pub updates: bool,
+    /// La versión de la que ya se dijo "Ahora no".
+    pub skipped: Option<String>,
     /// El brillo de monitores externos. Apagado: consultarlo da problemas en algunos modelos.
     pub brightness: bool,
     pub engine: Engine,
@@ -323,6 +327,8 @@ impl Default for Config {
             previews: true,
             overview_shortcut: true,
             downloads: true,
+            updates: true,
+            skipped: None,
             brightness: false,
             engine: Engine::Google,
             city: None,

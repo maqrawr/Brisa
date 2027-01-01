@@ -167,6 +167,7 @@ pub enum Choice {
     Pin(usize),
     Close(usize),
     Settings,
+    Update,
     Quit,
 }
 
@@ -751,6 +752,9 @@ impl Dock {
         }
         items.push(Some((Choice::Overview, "Ver todas las ventanas".into())));
         items.push(Some((Choice::Settings, "Ajustes de Brisa".into())));
+        if let Some(v) = &s.newer {
+            items.push(Some((Choice::Update, format!("Descargar Brisa {v}"))));
+        }
         items.push(Some((Choice::Quit, "Salir de Brisa".into())));
         items
     }
@@ -765,7 +769,7 @@ impl Dock {
                 self.scan();
                 self.dirty = true;
             }
-            Choice::Overview | Choice::Settings | Choice::Quit => {}
+            Choice::Overview | Choice::Settings | Choice::Update | Choice::Quit => {}
         }
     }
 

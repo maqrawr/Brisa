@@ -40,7 +40,7 @@
 
 ## Instalar
 
-1. Descarga `Brisa-Instalador` desde la sección **Releases** del repositorio y ábrelo.
+1. **[Descarga el instalador](https://github.com/maqrawr/Brisa/raw/main/Brisa-Instalador.exe)** (versión 0.11.0) y ábrelo.
 2. Elige si quieres que inicie con Windows y un acceso directo en el escritorio.
 3. Haz clic derecho en el dock para abrir los ajustes.
 

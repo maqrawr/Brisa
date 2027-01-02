@@ -287,6 +287,7 @@ pub enum Icon {
     List,
     Start,
     Pin(bool),
+    Gamepad,
 }
 
 /// Trazos centrados en `x`, `y` que ocupan `s`.
@@ -395,6 +396,13 @@ pub fn draw_icon(c: &Canvas, icon: Icon, x: f32, y: f32, s: f32, color: Color) {
             curve(0.47, 0.2, 0.32, -80.0, 100.0);
             line(-0.35, -0.85, -0.35, -0.55);
             line(0.1, -0.85, 0.1, -0.55);
+        }
+        Icon::Gamepad => {
+            c.outline(rect(x - 0.95 * h, y - 0.6 * h, 1.9 * h, 1.2 * h), 0.55 * h, w, color);
+            line(-0.66, 0.0, -0.14, 0.0);
+            line(-0.4, -0.26, -0.4, 0.26);
+            c.disc(x + 0.26 * h, y + 0.17 * h, 0.13 * h, color);
+            c.disc(x + 0.56 * h, y - 0.17 * h, 0.13 * h, color);
         }
         Icon::Crop => {
             trace(&[(-0.95, -0.55), (0.55, -0.55), (0.55, 0.95)]);

@@ -21,6 +21,7 @@ pub struct State {
     pub microphone: Option<bool>,
     pub dark: bool,
     pub awake: bool,
+    pub game: bool,
 }
 
 impl State {
@@ -32,6 +33,7 @@ impl State {
             Quick::Microphone => self.microphone,
             Quick::Dark => Some(self.dark),
             Quick::Awake => Some(self.awake),
+            Quick::Game => Some(self.game),
             _ => None,
         }
     }
@@ -58,6 +60,7 @@ pub fn face(q: Quick, on: bool) -> (Icon, &'static str, &'static str) {
         Quick::Share => (Icon::Share, "Compartir", "Compartir con el teléfono"),
         Quick::Timer => (Icon::Clock, "Temporizador", "Temporizador"),
         Quick::Power => (Icon::Power, "Apagar", "Menú de apagado"),
+        Quick::Game => (Icon::Gamepad, "Modo juego", "Modo juego"),
     }
 }
 
@@ -78,6 +81,7 @@ pub fn doings(state: &State) -> Vec<(Does, Icon, String)> {
             Quick::Wifi | Quick::Bluetooth | Quick::Microphone => format!("{} {}", if on { "Apagar" } else { "Encender" }, if q == Quick::Microphone { "el micrófono" } else { face(q, on).1 }),
             Quick::Dark => format!("{} el modo oscuro", if on { "Desactivar" } else { "Activar" }),
             Quick::Awake => (if on { "Permitir que la PC se suspenda" } else { "No suspender la PC" }).into(),
+            Quick::Game => format!("{} el modo juego", if on { "Quitar" } else { "Activar" }),
             Quick::Snip => "Recortar la pantalla".into(),
             Quick::Tasks => "Abrir el Administrador de tareas".into(),
             Quick::Lock => "Bloquear la PC".into(),

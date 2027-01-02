@@ -162,6 +162,7 @@ impl Part {
 
 #[derive(Clone, Copy)]
 pub enum Choice {
+    Game,
     Overview,
     Open(usize),
     Pin(usize),
@@ -751,6 +752,7 @@ impl Dock {
             items.push(None);
         }
         items.push(Some((Choice::Overview, "Ver todas las ventanas".into())));
+        items.push(Some((Choice::Game, if s.config.game { "Quitar el modo juego" } else { "Activar el modo juego" }.into())));
         items.push(Some((Choice::Settings, "Ajustes de Brisa".into())));
         if let Some(v) = &s.newer {
             items.push(Some((Choice::Update, format!("Descargar Brisa {v}"))));
@@ -769,7 +771,7 @@ impl Dock {
                 self.scan();
                 self.dirty = true;
             }
-            Choice::Overview | Choice::Settings | Choice::Update | Choice::Quit => {}
+            Choice::Overview | Choice::Game | Choice::Settings | Choice::Update | Choice::Quit => {}
         }
     }
 
@@ -976,7 +978,9 @@ impl Dock {
                 draw_icon(c, Icon::Search, r.left + 20.0, y, 15.0, look.soft);
                 let text = rect(r.left + 38.0, r.top, r.right - r.left - 50.0, r.bottom - r.top);
                 c.text("Buscar", Font::Body, Align::Left, text, look.soft);
-                if s.config.search_shortcut && !s.hotkey_taken {
+                if s.config.game {
+                    c.text("Modo juego", Font::Date, Align::Right, text, look.accent);
+                } else if s.config.search_shortcut && !s.hotkey_taken {
                     c.text("Ctrl Espacio", Font::Date, Align::Right, text, look.soft.alpha(0.6));
                 }
             }

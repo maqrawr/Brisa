@@ -201,6 +201,8 @@ impl Settings {
                     toggle("Abrir el buscador con Ctrl + Espacio", hint, &mut config.search_shortcut);
                     let hint = if shared.overview_taken { "Otro programa ya usa este atajo" } else { "También está al hacer clic derecho en el dock" };
                     toggle("Ver todas las ventanas con Ctrl + Alt + Espacio", hint, &mut config.overview_shortcut);
+                    toggle("Modo juego", "Deja libres esos dos atajos hasta que lo quites. También en el clic derecho del dock", &mut config.game);
+                    toggle("Modo juego automático", "Deja libres los atajos mientras algo ocupe la pantalla completa", &mut config.game_auto);
                     toggle("Miniaturas al pasar por una app abierta", "", &mut config.previews);
                     toggle("Avisar de las descargas", "Sin porcentaje: el navegador no lo comparte", &mut config.downloads);
                 }
@@ -394,7 +396,7 @@ impl Settings {
                             }
                         }
                     }
-                    let end = top + 46.0 * Quick::ALL.len().div_ceil(2) as f32;
+                    let end = top + 46.0 * (Quick::ALL.len() - 1).div_ceil(2) as f32;
                     ui.text("El que actives va al final: apaga y enciende uno para moverlo. Clic derecho en el panel abre su página de Windows.", Font::Date, left, end + 2.0, 590.0, 20.0, look.soft);
                 }
                 Page::Claude => {

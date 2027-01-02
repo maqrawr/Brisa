@@ -906,6 +906,7 @@ fn control(ui: &Ui, shared: &Shared, all: &[(Module, D2D_RECT_F)], actions: &mut
                 let name = match q {
                     Quick::Dark => "Oscuro",
                     Quick::Awake => "Despierta",
+                    Quick::Game => "Juego",
                     _ => name,
                 };
                 let cx = r.left + CELL / 2.0;

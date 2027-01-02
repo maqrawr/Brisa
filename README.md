@@ -13,6 +13,7 @@
 - **Dock** con tus apps abiertas y ancladas. Las apps y las demás piezas se ordenan arrastrándolas, y el botón de inicio puede ser un GIF o una imagen tuya. Suelta encima una carpeta o un archivo para anclarlo.
 - **Buscador** con Ctrl + Espacio: apps, archivos del índice de Windows, acciones, calculadora y búsqueda en la web.
 - **Vista de ventanas**: miniaturas en vivo al pasar por una app, y todas a la vez con Ctrl + Alt + Espacio.
+- **Modo juego**: mientras un juego ocupa la pantalla completa, Brisa suelta Ctrl + Espacio y Ctrl + Alt + Espacio. Para juegos en ventana se activa a mano, con clic derecho en el dock o en el panel de control.
 - **Calendario** al hacer clic en la fecha, y **avisos de descargas** con lo que va bajando, también si la app guarda el archivo directo.
 - **Música** en el dock o en un notch, sobre un fondo vivo con los colores de la portada.
 - **Compartir con el teléfono**: escaneas un código y mandas archivos en los dos sentidos por tu red, cifrados, sin instalar nada en él.
@@ -40,7 +41,7 @@
 
 ## Instalar
 
-1. **[Descarga el instalador](https://github.com/maqrawr/Brisa/raw/main/Brisa-Instalador.exe)** (versión 0.11.1) y ábrelo.
+1. **[Descarga el instalador](https://github.com/maqrawr/Brisa/raw/main/Brisa-Instalador.exe)** (versión 0.12.0) y ábrelo.
 2. Elige si quieres que inicie con Windows y un acceso directo en el escritorio.
 3. Haz clic derecho en el dock para abrir los ajustes.
 

@@ -107,6 +107,8 @@ pub enum Quick {
     Share,
     Timer,
     Power,
+    /// El modo juego: suelta los atajos.
+    Game,
 }
 
 /// El color que tiñe el vidrio.
@@ -147,8 +149,8 @@ pub enum ControlPlace {
 }
 
 impl Quick {
-    pub const ALL: [Self; 14] =
-        [Self::Wifi, Self::Bluetooth, Self::Microphone, Self::Dark, Self::Awake, Self::Snip, Self::Tasks, Self::Lock, Self::Settings, Self::Windows, Self::Overview, Self::Share, Self::Timer, Self::Power];
+    pub const ALL: [Self; 15] =
+        [Self::Wifi, Self::Bluetooth, Self::Microphone, Self::Dark, Self::Awake, Self::Snip, Self::Tasks, Self::Lock, Self::Settings, Self::Windows, Self::Overview, Self::Share, Self::Timer, Self::Power, Self::Game];
 }
 
 /// Las piezas del dock que se pueden cambiar de sitio.
@@ -209,6 +211,10 @@ pub struct Config {
     pub reserve_space: bool,
     pub auto_hide: bool,
     pub search_shortcut: bool,
+    /// Modo juego: los atajos de Brisa quedan libres hasta que se quite.
+    pub game: bool,
+    /// Lo mismo, solo, mientras algo ocupe la pantalla completa.
+    pub game_auto: bool,
 
     pub skin: Skin,
     pub edge: Edge,
@@ -285,7 +291,7 @@ pub struct Config {
     pub known: u32,
 }
 
-const KNOWN: u32 = 9;
+const KNOWN: u32 = 10;
 
 impl Default for Config {
     fn default() -> Self {
@@ -294,6 +300,8 @@ impl Default for Config {
             reserve_space: true,
             auto_hide: false,
             search_shortcut: true,
+            game: false,
+            game_auto: true,
             skin: Skin::Classic,
             edge: Edge::Bottom,
             shape: Shape::Floating,
@@ -351,6 +359,11 @@ impl Config {
         self.control_grid = skin != Skin::Crystal;
     }
 
+    /// Si Brisa deja libres sus atajos: en los juegos, Ctrl + Espacio es agacharse y saltar.
+    pub fn frees_shortcuts(&self, full_screen: bool) -> bool {
+        self.game || (self.game_auto && full_screen)
+    }
+
     /// Con la barra arriba no queda sitio para el notch: la música va dentro de ella.
     pub fn music_place(&self) -> MusicPlace {
         if self.edge == Edge::Top && self.music == MusicPlace::Notch { MusicPlace::Dock } else { self.music }
@@ -364,10 +377,14 @@ impl Config {
         c.start_width = c.start_width.clamp(40.0, 200.0);
         c.start_columns = c.start_columns.clamp(3, 5);
         c.claude_minutes = c.claude_minutes.clamp(5, 120);
-        if c.known < KNOWN {
+        // Cada botón nuevo se añade una sola vez: quien ya quitó uno no lo ve volver.
+        if c.known < 9 {
             c.quick.extend([Quick::Timer, Quick::Power]);
-            c.known = KNOWN;
         }
+        if c.known < 10 {
+            c.quick.push(Quick::Game);
+        }
+        c.known = KNOWN;
         let mut seen = Vec::new();
         c.quick.retain(|q| !seen.contains(q) && { seen.push(*q); true });
         // Todas, una sola vez: las que falten van al final.
@@ -409,8 +426,18 @@ mod tests {
         assert_eq!(Config::parse(r#"{"opacity":0.4}"#).glass, Glass::Soft);
         assert!(!Config::parse(r#"{"clock":false,"desconocido":1}"#).clock);
         assert_eq!(Config::parse(r#"{"size":90}"#).size, 1.3);
-        assert_eq!(Config::parse(r#"{"quick":["Lock","Dark","Lock"]}"#).quick, [Quick::Lock, Quick::Dark, Quick::Timer, Quick::Power]);
-        assert_eq!(Config::parse(r#"{"quick":["Lock"],"known":9}"#).quick, [Quick::Lock]);
+        assert_eq!(Config::parse(r#"{"quick":["Lock","Dark","Lock"]}"#).quick, [Quick::Lock, Quick::Dark, Quick::Timer, Quick::Power, Quick::Game]);
+        assert_eq!(Config::parse(r#"{"quick":["Lock"],"known":9}"#).quick, [Quick::Lock, Quick::Game]);
+        assert_eq!(Config::parse(r#"{"quick":["Lock"],"known":10}"#).quick, [Quick::Lock]);
+    }
+
+    #[test]
+    fn games_get_the_shortcuts() {
+        let c = Config::parse(r#"{"known":9}"#);
+        assert!(!c.frees_shortcuts(false) && c.frees_shortcuts(true));
+        let manual = Config { game: true, game_auto: false, ..c.clone() };
+        assert!(manual.frees_shortcuts(false) && manual.frees_shortcuts(true));
+        assert!(!Config { game_auto: false, ..c }.frees_shortcuts(true));
     }
 
     #[test]

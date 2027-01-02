@@ -642,6 +642,7 @@ impl App {
         let config = Config::load();
         let style = shell::read_style();
         let look = Look::new(style.dark, style.accent, config.opacity, None, config.tone, config::Glass::Off, config.skin.palette());
+        let quick = quick::State { game: config.game, ..Default::default() };
         let shared = Shared {
             config,
             look,
@@ -658,7 +659,7 @@ impl App {
             peek_open: false,
             aura: None,
             panel_open: false,
-            quick: quick::State::default(),
+            quick,
             claude: Reading::Loading,
             claude_busy: false,
             newer: None,
@@ -1318,6 +1319,7 @@ impl App {
                     Some(Choice::Quit) => self.quit = true,
                     Some(Choice::Settings) => self.open_settings()?,
                     Some(Choice::Overview) => self.open_overview()?,
+                    Some(Choice::Game) => self.press_quick(Quick::Game),
                     Some(Choice::Update) => self.act(vec![Action::Update])?,
                     Some(c) => self.dock.choose(c),
                     None => {}
@@ -1434,8 +1436,16 @@ impl App {
                 let config = Config { hide_taskbar: false, ..self.shared.config.clone() };
                 self.set_config(config)?;
             }
-            Event::Hotkey(HOTKEY_OVERVIEW) => self.open_overview()?,
-            Event::Hotkey(HOTKEY_SEARCH) => self.open_part(Part::Search)?,
+            Event::Hotkey(which) => {
+                // El juego puede acabar de ocupar la pantalla sin que se haya notado todavía.
+                self.check_cover();
+                if self.shared.config.frees_shortcuts(self.cover.is_some()) {
+                } else if which == HOTKEY_OVERVIEW {
+                    self.open_overview()?;
+                } else if which == HOTKEY_SEARCH {
+                    self.open_part(Part::Search)?;
+                }
+            }
             Event::Media => self.media_changed(),
             Event::Audio(device) => {
                 if device {
@@ -1782,7 +1792,9 @@ impl App {
         let spot = |c: &Config| (c.size, c.reserve_space, c.auto_hide, c.hide_taskbar, c.edge, c.shape);
         let place = spot(&old) != spot(new);
         let taskbar = old.hide_taskbar != new.hide_taskbar;
-        let hotkeys = taskbar || (old.search_shortcut, old.overview_shortcut) != (new.search_shortcut, new.overview_shortcut);
+        let keys = |c: &Config| (c.search_shortcut, c.overview_shortcut, c.game, c.game_auto);
+        let hotkeys = taskbar || keys(&old) != keys(new);
+        self.shared.quick.game = new.game;
         let downloads = old.downloads != new.downloads;
         if !new.brightness {
             self.shared.brightness = None;
@@ -1840,6 +1852,7 @@ impl App {
                 None => journal::note("Fin de la pantalla completa: el dock vuelve"),
             }
             self.show_windows();
+            self.apply_hotkeys();
         }
         unsafe {
             if is {
@@ -1923,6 +1936,10 @@ impl App {
                 state.dark = on;
                 quick::set_dark(on);
             }
+            Quick::Game => {
+                let config = Config { game: on, ..self.shared.config.clone() };
+                let _ = self.set_config(config);
+            }
             Quick::Awake => {
                 state.awake = on;
                 quick::set_awake(on);
@@ -1965,17 +1982,21 @@ impl App {
         }
     }
 
+    /// En modo juego no se registran: si no, Windows se queda con las teclas y el juego no las recibe.
     fn apply_hotkeys(&mut self) {
+        let ours = !self.shared.config.frees_shortcuts(self.cover.is_some());
         unsafe {
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_TASKBAR);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_SEARCH);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_OVERVIEW);
-            self.shared.overview_taken = self.shared.config.overview_shortcut
+            self.shared.overview_taken = ours
+                && self.shared.config.overview_shortcut
                 && RegisterHotKey(Some(self.hwnd), HOTKEY_OVERVIEW, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_SPACE.0 as u32).is_err();
             if self.shared.config.hide_taskbar {
                 let _ = RegisterHotKey(Some(self.hwnd), HOTKEY_TASKBAR, MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, 'B' as u32);
             }
-            self.shared.hotkey_taken = self.shared.config.search_shortcut
+            self.shared.hotkey_taken = ours
+                && self.shared.config.search_shortcut
                 && RegisterHotKey(Some(self.hwnd), HOTKEY_SEARCH, MOD_CONTROL | MOD_NOREPEAT, VK_SPACE.0 as u32).is_err();
         }
     }
